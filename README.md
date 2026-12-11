@@ -1,23 +1,22 @@
-# 远境学城博客发布 MCP
+# 个人博客文章发布 MCP
 
-让 Claude、Trae 等 AI 工具在写完文章后，一句话直接发布到 `yuanjing-online` 的**博客板块**（前台 `/blog/{id}`）。
+让 Claude、Trae 等 AI 工具在写完文章后，一句话直接发布到个人博客（前台 `/blog/{id}`）。
 
-对应后端实体为 `daily_article`（接口前缀 `/api/daily-articles`）——这就是博客板块背后的数据表，
-发布后会自动同步 Elasticsearch、由平台 AI 生成摘要、并触发发布成就事件。
+对应博客文章接口（前缀 `/api/daily-articles`），发布后的索引、摘要等处理由博客后端负责。
 
 ## 工具列表
 
 | 工具 | 说明 |
 |------|------|
-| `yuanjing_publish_article` | 发布博客文章，返回文章 ID 与访问链接 |
-| `yuanjing_update_article` | 增量更新已发布文章（仅传要改的字段） |
-| `yuanjing_delete_article` | 删除文章 |
-| `yuanjing_get_article` | 查看文章详情 |
-| `yuanjing_list_my_articles` | 分页查看我发布的文章 |
-| `yuanjing_search_articles` | 全文搜索文章 |
-| `yuanjing_hot_tags` | 获取热门标签 |
-| `yuanjing_whoami` | 校验登录状态 |
-| `yuanjing_login` | 账号密码登录（需图形验证码，备用） |
+| `blog_publish_article` | 发布博客文章，返回文章 ID 与访问链接 |
+| `blog_update_article` | 增量更新已发布文章（仅传要改的字段） |
+| `blog_delete_article` | 删除文章 |
+| `blog_get_article` | 查看文章详情 |
+| `blog_list_my_articles` | 分页查看我发布的文章 |
+| `blog_search_articles` | 全文搜索文章 |
+| `blog_hot_tags` | 获取热门标签 |
+| `blog_whoami` | 校验登录状态 |
+| `blog_login` | 账号密码登录（需图形验证码，备用） |
 
 ## 字段约束（务必遵守，否则前台显示异常）
 
@@ -26,7 +25,7 @@
 | `category` | 枚举：`fe` 前端 / `rd` 后端 / `ai-tech` AI技术 / `ai-version` AI视野 / `nt` 非技术 |
 | `difficulty` | `0` 入门 / `1` 初级 / `2` 中级 / `3` 高级 |
 | `tags` | 传数组即可，MCP 会按前台要求转成逗号拼接字符串存储 |
-| `summary` | 留空则由平台 AI 自动生成 |
+| `summary` | 留空则由博客后端自动生成 |
 | `readTime` | 留空则按字数自动估算 |
 
 > `tags` 必须存成逗号分隔：博客列表页与编辑器都是按 `,` 切分渲染的，
@@ -35,7 +34,7 @@
 ## 安装
 
 ```bash
-cd yuanjing-article-mcp
+cd article-mcp
 npm install
 npm run build
 ```
@@ -43,17 +42,17 @@ npm run build
 ## 配置会话
 
 后端基于 Session（`JSESSIONID`）鉴权，且登录接口带图形验证码，无法自动化。
-最省事的做法：浏览器登录平台后，DevTools → Application → Cookies → 复制 `JSESSIONID` 的值。
+最省事的做法：浏览器登录博客后端后，DevTools → Application → Cookies → 复制 `JSESSIONID` 的值。
 
 环境变量（推荐，写在 MCP 客户端配置里）：
 
 ```bash
-export YUANJING_API_BASE=http://localhost:8101/api   # 后端地址，默认即此值
-export YUANJING_WEB_BASE=http://localhost:3000       # 前端地址，用于拼文章链接
-export YUANJING_SESSION_COOKIE='JSESSIONID=你的值'
+export BLOG_API_BASE=http://localhost:8101/api   # 后端地址，默认即此值
+export BLOG_WEB_BASE=http://localhost:3000       # 前端地址，用于拼文章链接
+export BLOG_SESSION_COOKIE='JSESSIONID=你的值'
 ```
 
-也支持配置文件 `~/.yuanjing-mcp.json`：
+也支持配置文件 `~/.blog-mcp.json`：
 
 ```json
 {
@@ -63,20 +62,20 @@ export YUANJING_SESSION_COOKIE='JSESSIONID=你的值'
 }
 ```
 
-登录成功后会自动写入 `~/.yuanjing-mcp-session.json`（权限 600）复用会话。
+登录成功后会自动写入 `~/.blog-mcp-session.json`（权限 600）复用会话。
 
 ## 接入 Claude Desktop
 
 ```json
 {
   "mcpServers": {
-    "yuanjing-article": {
+    "personal-blog": {
       "command": "node",
-      "args": ["/absolute/path/to/yuanjing-article-mcp/dist/index.js"],
+      "args": ["/absolute/path/to/article-mcp/dist/index.js"],
       "env": {
-        "YUANJING_API_BASE": "http://localhost:8101/api",
-        "YUANJING_WEB_BASE": "http://localhost:3000",
-        "YUANJING_SESSION_COOKIE": "JSESSIONID=你的值"
+        "BLOG_API_BASE": "http://localhost:8101/api",
+        "BLOG_WEB_BASE": "http://localhost:3000",
+        "BLOG_SESSION_COOKIE": "JSESSIONID=你的值"
       }
     }
   }
@@ -97,12 +96,12 @@ Trae 的 MCP 配置格式与 Claude Desktop 一致，在「MCP → 添加服务�
 ```json
 {
   "mcpServers": {
-    "yuanjing-article": {
+    "personal-blog": {
       "command": "node",
       "args": ["${workspaceFolder}/dist/index.js"],
       "env": {
-        "YUANJING_API_BASE": "YOUR_API_BASE",
-        "YUANJING_WEB_BASE": "YOUR_WEB_BASE",
+        "BLOG_API_BASE": "YOUR_API_BASE",
+        "BLOG_WEB_BASE": "YOUR_WEB_BASE",
         "START_MCP_TIMEOUT_MS": "60000",
         "RUN_MCP_TIMEOUT_MS": "60000"
       }
@@ -124,7 +123,7 @@ Trae 的 MCP 配置格式与 Claude Desktop 一致，在「MCP → 添加服务�
 
 两种方式二选一：
 
-**方式一：`~/.yuanjing-mcp.json`（推荐，不入库）**
+**方式一：`~/.blog-mcp.json`（推荐，不入库）**
 
 ```json
 {
@@ -134,16 +133,16 @@ Trae 的 MCP 配置格式与 Claude Desktop 一致，在「MCP → 添加服务�
 }
 ```
 
-模板见 [.yuanjing-mcp.json.example](.yuanjing-mcp.json.example)。该文件在 `~/.yuanjing-mcp.json`，
+模板见 [.blog-mcp.json.example](.blog-mcp.json.example)。该文件在 `~/.blog-mcp.json`，
 不在项目里，不会被提交到仓库。
 
 **方式二：写进 `.trae/mcp.json` 的 `env`**
 
 ```json
 "env": {
-  "YUANJING_API_BASE": "YOUR_API_BASE",
-  "YUANJING_WEB_BASE": "YOUR_WEB_BASE",
-  "YUANJING_SESSION_COOKIE": "JSESSIONID=你的值"
+  "BLOG_API_BASE": "YOUR_API_BASE",
+  "BLOG_WEB_BASE": "YOUR_WEB_BASE",
+  "BLOG_SESSION_COOKIE": "JSESSIONID=你的值"
 }
 ```
 
@@ -156,9 +155,9 @@ Trae 的 MCP 配置格式与 Claude Desktop 一致，在「MCP → 添加服务�
 标签用 [远程办公, 效率]，难度中级。
 ```
 
-AI 会自动补齐标题、正文，其余字段（摘要、阅读时长）留空由平台自动生成。
+标题、正文由 AI 提供，其余字段（摘要、阅读时长）可留空由博客后端自动处理。
 
-## 平台接口对应
+## 博客接口对应
 
 | MCP 工具 | 后端接口 |
 |----------|----------|
@@ -170,7 +169,7 @@ AI 会自动补齐标题、正文，其余字段（摘要、阅读时长）留�
 | search | `GET /api/daily-articles/search` |
 | hot_tags | `GET /api/daily-articles/tags/hot` |
 
-平台侧会自动同步 Elasticsearch、由 AI 生成摘要、发放发布经验值，无需额外处理。
+博客后端可负责索引、摘要等发布后的处理，MCP 无需额外实现。
 
 > 注意：`summary` 仅更新接口（`PUT`）接受，创建接口（`POST`）的请求体 DTO 里没有该字段，
-> 留空即可由平台 AI 生成。这是平台现状，非 MCP 限制。
+> 留空即可由博客后端生成。这是后端接口约束，非 MCP 限制。

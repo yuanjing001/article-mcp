@@ -3,7 +3,7 @@ import { homedir } from "node:os";
 import { join } from "node:path";
 import type { McpConfig } from "./config.js";
 
-const SESSION_FILE = join(homedir(), ".yuanjing-mcp-session.json");
+const SESSION_FILE = join(homedir(), ".blog-mcp-session.json");
 
 export interface ArticleInput {
   title: string;
@@ -26,13 +26,13 @@ export interface ArticleRecord {
   [key: string]: unknown;
 }
 
-export class YuanjingError extends Error {
+export class BlogError extends Error {
   constructor(
     message: string,
     readonly code?: number,
   ) {
     super(message);
-    this.name = "YuanjingError";
+    this.name = "BlogError";
   }
 }
 
@@ -46,7 +46,7 @@ function normalizeCookie(cookie?: string): string | undefined {
  * 后端基于 Session 鉴权，所有写接口都要求携带 JSESSIONID。
  * 登录接口依赖图形验证码，无法自动化，因此优先复用用户在浏览器已有的会话。
  */
-export class YuanjingClient {
+export class BlogClient {
   private sessionCookie?: string;
 
   constructor(private readonly config: McpConfig) {
@@ -78,7 +78,7 @@ export class YuanjingClient {
 
   setSessionCookie(cookie: string): void {
     const normalized = normalizeCookie(cookie);
-    if (!normalized) throw new YuanjingError("会话 Cookie 不能为空");
+    if (!normalized) throw new BlogError("会话 Cookie 不能为空");
     this.sessionCookie = normalized;
     this.persistSession(normalized);
   }
@@ -102,7 +102,7 @@ export class YuanjingClient {
         body: body === undefined ? undefined : JSON.stringify(body),
       });
     } catch (error) {
-      throw new YuanjingError(`无法连接远境服务 ${url}：${(error as Error).message}`);
+      throw new BlogError(`无法连接博客服务 ${url}：${(error as Error).message}`);
     }
 
     const text = await response.text();
@@ -110,11 +110,11 @@ export class YuanjingClient {
     try {
       payload = text ? JSON.parse(text) : {};
     } catch {
-      throw new YuanjingError(`服务返回非 JSON 内容（HTTP ${response.status}）：${text.slice(0, 200)}`);
+      throw new BlogError(`服务返回非 JSON 内容（HTTP ${response.status}）：${text.slice(0, 200)}`);
     }
 
     if (payload?.code !== 0) {
-      throw new YuanjingError(payload?.message || `请求失败（HTTP ${response.status}）`, payload?.code);
+      throw new BlogError(payload?.message || `请求失败（HTTP ${response.status}）`, payload?.code);
     }
 
     return payload.data as T;
@@ -133,7 +133,7 @@ export class YuanjingClient {
   /** 校验当前会话是否有效 */
   async whoami(): Promise<{ id: number; userName: string; userRole: string }> {
     const user = await this.request<any>("GET", "/user/get/login");
-    if (!user?.id) throw new YuanjingError("会话无效，请重新配置 YUANJING_SESSION_COOKIE");
+    if (!user?.id) throw new BlogError("会话无效，请重新配置 BLOG_SESSION_COOKIE");
     return { id: user.id, userName: user.userName, userRole: user.userRole };
   }
 
@@ -149,13 +149,13 @@ export class YuanjingClient {
     // Response.json() 的返回类型是 unknown，需收窄后才能读取业务字段
     const payload = (await response.json()) as { code?: number; message?: string; data?: unknown };
     if (payload?.code !== 0) {
-      throw new YuanjingError(payload?.message || "登录失败", payload?.code);
+      throw new BlogError(payload?.message || "登录失败", payload?.code);
     }
 
     // 仅在登录成功后写入会话，避免把失败响应的 JSESSIONID 落盘导致后续请求持续未登录
     const cookie = this.extractSessionCookie(response);
     if (!cookie) {
-      throw new YuanjingError("登录成功但未获取到会话 Cookie，请检查服务端是否下发 JSESSIONID");
+      throw new BlogError("登录成功但未获取到会话 Cookie，请检查服务端是否下发 JSESSIONID");
     }
     this.sessionCookie = cookie;
     this.persistSession(cookie);
@@ -190,7 +190,7 @@ export class YuanjingClient {
     if (input.author) payload.author = input.author;
     if (input.sourceUrl) payload.sourceUrl = input.sourceUrl;
     if (input.category) payload.category = input.category;
-    // 博客前端按逗号切分渲染标签（见 blog/index.tsx），此处必须发逗号拼接字符串
+    // 博客前端按逗号切分渲染标签，此处必须发逗号拼接字符串
     if (input.tags?.length) payload.tags = input.tags.join(",");
     if (input.difficulty !== undefined) payload.difficulty = input.difficulty;
     if (input.isReprint !== undefined) payload.isReprint = input.isReprint;
@@ -199,18 +199,18 @@ export class YuanjingClient {
     if (input.readTime !== undefined) {
       payload.readTime = input.readTime;
     } else if (input.content) {
-      payload.readTime = YuanjingClient.estimateReadTime(input.content);
+      payload.readTime = BlogClient.estimateReadTime(input.content);
     }
 
     return payload;
   }
 
   async publishArticle(input: ArticleInput): Promise<number> {
-    return this.request<number>("POST", "/daily-articles", YuanjingClient.toPayload(input, false));
+    return this.request<number>("POST", "/daily-articles", BlogClient.toPayload(input, false));
   }
 
   async updateArticle(id: number, input: Partial<ArticleInput>): Promise<boolean> {
-    return this.request<boolean>("PUT", `/daily-articles/${id}`, YuanjingClient.toPayload(input as ArticleInput, true));
+    return this.request<boolean>("PUT", `/daily-articles/${id}`, BlogClient.toPayload(input as ArticleInput, true));
   }
 
   async deleteArticle(id: number): Promise<boolean> {

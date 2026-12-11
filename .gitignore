@@ -1,7 +1,7 @@
 node_modules/
 dist/
-.yuanjing-mcp.json
-.yuanjing-mcp-session.json
+.blog-mcp.json
+.blog-mcp-session.json
 *.log
 .trae/mcp.json
 .DS_Store

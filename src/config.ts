@@ -10,7 +10,7 @@ export interface McpConfig {
   webBase: string;
   /** 会话 Cookie 值（形如 JSESSIONID=xxx），优先级低于环境变量 */
   sessionCookie?: string;
-  /** 登录账号，可选，配合 yuanjing_login 使用 */
+  /** 登录账号，可选，配合 blog_login 使用 */
   username?: string;
   password?: string;
 }
@@ -19,9 +19,9 @@ export interface McpConfig {
 const MCP_ROOT = dirname(dirname(fileURLToPath(import.meta.url)));
 
 const CONFIG_PATHS = [
-  join(homedir(), ".yuanjing-mcp.json"),
-  join(MCP_ROOT, ".yuanjing-mcp.json"),
-  join(process.cwd(), ".yuanjing-mcp.json"),
+  join(homedir(), ".blog-mcp.json"),
+  join(MCP_ROOT, ".blog-mcp.json"),
+  join(process.cwd(), ".blog-mcp.json"),
 ];
 
 function stripTrailingSlash(value: string): string {
@@ -47,14 +47,14 @@ export function loadConfig(): McpConfig {
   const file = loadConfigFile();
   const env = process.env;
 
-  const apiBase = env.YUANJING_API_BASE || file.apiBase || "http://localhost:8101/api";
-  const webBase = env.YUANJING_WEB_BASE || file.webBase || "http://localhost:3000";
+  const apiBase = env.BLOG_API_BASE || file.apiBase || "http://localhost:8101/api";
+  const webBase = env.BLOG_WEB_BASE || file.webBase || "http://localhost:3000";
 
   return {
     apiBase: stripTrailingSlash(apiBase),
     webBase: stripTrailingSlash(webBase),
-    sessionCookie: env.YUANJING_SESSION_COOKIE || file.sessionCookie,
-    username: env.YUANJING_USERNAME || file.username,
-    password: env.YUANJING_PASSWORD || file.password,
+    sessionCookie: env.BLOG_SESSION_COOKIE || file.sessionCookie,
+    username: env.BLOG_USERNAME || file.username,
+    password: env.BLOG_PASSWORD || file.password,
   };
 }

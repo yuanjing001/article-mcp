@@ -1,10 +1,10 @@
 {
-  "name": "yuanjing-article-mcp",
+  "name": "article-mcp",
   "version": "1.0.0",
-  "description": "远境学城（yuanjing-online）文章发布 MCP Server",
+  "description": "个人博客文章发布 MCP Server",
   "type": "module",
   "bin": {
-    "yuanjing-article-mcp": "dist/index.js"
+    "article-mcp": "dist/index.js"
   },
   "main": "dist/index.js",
   "files": [

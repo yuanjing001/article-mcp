@@ -1,0 +1,5 @@
+{
+  "apiBase": "YOUR_API_BASE",
+  "webBase": "YOUR_WEB_BASE",
+  "sessionCookie": "JSESSIONID=在这里粘贴浏览器里的 JSESSIONID 值"
+}
